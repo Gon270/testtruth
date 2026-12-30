@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import html
 import json
+from pathlib import Path
+from urllib.parse import quote
 
 from testtruth.models import TestTruthReport
 
@@ -160,6 +162,17 @@ def render_testtruth_html(
         f"{mut_section}</body></html>\n"
     )
 
+def _sarif_uri(file_path: str) -> str:
+    """Return a repository-relative, percent-encoded URI when possible."""
+    path = Path(file_path)
+    if path.is_absolute():
+        try:
+            path = path.resolve().relative_to(Path.cwd().resolve())
+        except ValueError:
+            return path.as_uri()
+    return quote(path.as_posix())
+
+
 def format_sarif_report(report: TestTruthReport) -> str:
     """Format TestTruth findings as SARIF 2.1.0."""
     severity_levels = {
@@ -190,7 +203,7 @@ def format_sarif_report(report: TestTruthReport) -> str:
             "locations": [{
                 "physicalLocation": {
                     "artifactLocation": {
-                        "uri": finding.file_path.replace("\\", "/")
+                        "uri": _sarif_uri(finding.file_path)
                     },
                     "region": {"startLine": max(1, finding.line)},
                 }
@@ -227,7 +240,7 @@ def format_sarif_report(report: TestTruthReport) -> str:
                 "locations": [{
                     "physicalLocation": {
                         "artifactLocation": {
-                            "uri": mutant.source_file.replace("\\", "/")
+                            "uri": _sarif_uri(mutant.source_file)
                         },
                         "region": {"startLine": max(1, mutant.line)},
                     }

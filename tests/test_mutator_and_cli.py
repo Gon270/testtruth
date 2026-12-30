@@ -11,7 +11,9 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from testtruth.cli import main
+from testtruth.models import TestFinding, TestTruthReport
 from testtruth.mutator import run_mutation_verification
+from testtruth.reporter import format_sarif_report
 
 
 class TestMutatorAndCLI(unittest.TestCase):
@@ -249,6 +251,22 @@ class TestMutatorAndCLI(unittest.TestCase):
                 result["locations"][0]["physicalLocation"]["region"]["startLine"],
                 2,
             )
+
+    def test_sarif_uri_is_relative_and_percent_encoded(self) -> None:
+        finding = TestFinding(
+            code="TT003",
+            severity="high",
+            category="vacuous_assertion",
+            file_path=str(Path.cwd() / "tests" / "my test.py"),
+            line=1,
+            test_name="test_x",
+            message="Vacuous assertion",
+        )
+        report = TestTruthReport(scanned_files=1, scanned_tests=1, findings=(finding,))
+        run = json.loads(format_sarif_report(report))["runs"][0]
+        location = run["results"][0]["locations"][0]["physicalLocation"]
+        self.assertEqual(location["artifactLocation"]["uri"], "tests/my%20test.py")
+
 
 if __name__ == "__main__":
     unittest.main()
