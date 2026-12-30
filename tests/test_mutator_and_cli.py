@@ -131,7 +131,54 @@ class TestMutatorAndCLI(unittest.TestCase):
             self.assertEqual(rc_demo, 0)
             self.assertIn("TestTruth Demo", buf3.getvalue())
             self.assertIn("Weak AI-Style Tests", html_out.read_text(encoding="utf-8"))
+    def test_cli_sarif_reports_findings_with_correct_location(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            test_file = Path(tmp) / "test_weak.py"
+            test_file.write_text(
+                "def test_weak():\n"
+                "    assert True\n",
+                encoding="utf-8",
+            )
 
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(["check", str(test_file), "--format", "sarif"])
+
+            payload = json.loads(buf.getvalue())
+            run = payload["runs"][0]
+
+            self.assertEqual(rc, 1)
+            self.assertEqual(payload["version"], "2.1.0")
+            self.assertEqual(run["tool"]["driver"]["name"], "TestTruth")
+            self.assertIn("TT003", [r["id"] for r in run["tool"]["driver"]["rules"]])
+
+            result = next(r for r in run["results"] if r["ruleId"] == "TT003")
+            self.assertEqual(result["level"], "error")
+            self.assertEqual(
+                result["locations"][0]["physicalLocation"]["region"]["startLine"],
+                2,
+            )
+
+    def test_cli_sarif_returns_empty_results_for_clean_tests(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            test_file = Path(tmp) / "test_clean.py"
+            test_file.write_text(
+                "def test_value():\n"
+                "    assert 2 + 2 == 4\n",
+                encoding="utf-8",
+            )
+
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(["check", str(test_file), "--format", "sarif"])
+
+            payload = json.loads(buf.getvalue())
+            run = payload["runs"][0]
+
+            self.assertEqual(rc, 0)
+            self.assertEqual(payload["version"], "2.1.0")
+            self.assertEqual(run["results"], [])
+            self.assertEqual(run["tool"]["driver"]["rules"], [])
 
 if __name__ == "__main__":
     unittest.main()
