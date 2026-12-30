@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_chk = sub.add_parser("check", help="Inspect Python tests for weak, vacuous, skipped, or over-mocked tests.")
     p_chk.add_argument("paths", nargs="+", type=Path, help="Test files or directories.")
-    p_chk.add_argument("--format",choices=("text", "json", "markdown", "github", "sarif"), default="text")
+    p_chk.add_argument("--format", choices=("text", "json", "markdown", "github", "sarif"), default="text")
     p_chk.add_argument("--html", type=Path, default=None)
 
     p_diff = sub.add_parser("diff", help="Detect deleted/weakened assertions and skips between files or git refs.")
@@ -104,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     p_mut.add_argument("--tests", type=Path, required=True, help="Unittest or pytest file/directory.")
     p_mut.add_argument("--runner", choices=("unittest", "pytest"), default="unittest")
     p_mut.add_argument("--max-mutants", type=int, default=30)
-    p_mut.add_argument("--format",choices=("text", "json", "markdown", "github", "sarif"), default="text")
+    p_mut.add_argument("--format", choices=("text", "json", "markdown", "github", "sarif"), default="text")
     p_mut.add_argument("--html", type=Path, default=None)
 
     p_demo = sub.add_parser("demo", help="Run side-by-side experiment comparing weak AI-style tests vs strong tests.")
