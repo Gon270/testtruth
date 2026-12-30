@@ -186,11 +186,11 @@ class TestMutatorAndCLI(unittest.TestCase):
             old_file = Path(tmp) / "test_old.py"
             new_file = Path(tmp) / "test_new.py"
             old_file.write_text(
-                "def test_value():\\n    value = 200\\n    assert value == 200\\n",
+                "def test_value():\n    value = 200\n    assert value == 200\n",
                 encoding="utf-8",
             )
             new_file.write_text(
-                "def test_value():\\n    value = 200\\n    assert value is not None\\n",
+                "def test_value():\n    value = 200\n    assert value is not None\n",
                 encoding="utf-8",
             )
 
@@ -214,15 +214,15 @@ class TestMutatorAndCLI(unittest.TestCase):
             source_file = root / "sut.py"
             test_file = root / "test_sut.py"
             source_file.write_text(
-                "def allowed(a, b):\\n    return a and b\\n",
+                "def allowed(a, b):\n    return a and b\n",
                 encoding="utf-8",
             )
             test_file.write_text(
-                "import unittest\\n"
-                "from sut import allowed\\n"
-                "class TestAllowed(unittest.TestCase):\\n"
-                "    def test_result_is_boolean(self):\\n"
-                "        self.assertIsInstance(allowed(True, False), bool)\\n",
+                "import unittest\n"
+                "from sut import allowed\n"
+                "class TestAllowed(unittest.TestCase):\n"
+                "    def test_result_is_boolean(self):\n"
+                "        self.assertIsInstance(allowed(True, False), bool)\n",
                 encoding="utf-8",
             )
 
