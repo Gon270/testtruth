@@ -180,5 +180,75 @@ class TestMutatorAndCLI(unittest.TestCase):
             self.assertEqual(run["results"], [])
             self.assertEqual(run["tool"]["driver"]["rules"], [])
 
+
+    def test_cli_sarif_formats_diff_findings(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            old_file = Path(tmp) / "test_old.py"
+            new_file = Path(tmp) / "test_new.py"
+            old_file.write_text(
+                "def test_value():\\n    value = 200\\n    assert value == 200\\n",
+                encoding="utf-8",
+            )
+            new_file.write_text(
+                "def test_value():\\n    value = 200\\n    assert value is not None\\n",
+                encoding="utf-8",
+            )
+
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main(["diff", str(old_file), str(new_file), "--format", "sarif"])
+
+            payload = json.loads(buf.getvalue())
+            run = payload["runs"][0]
+            self.assertEqual(rc, 1)
+            result = next(item for item in run["results"] if item["ruleId"] == "TT102")
+            self.assertEqual(result["level"], "error")
+            self.assertGreaterEqual(
+                result["locations"][0]["physicalLocation"]["region"]["startLine"],
+                1,
+            )
+
+    def test_cli_sarif_reports_surviving_mutants(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source_file = root / "sut.py"
+            test_file = root / "test_sut.py"
+            source_file.write_text(
+                "def allowed(a, b):\\n    return a and b\\n",
+                encoding="utf-8",
+            )
+            test_file.write_text(
+                "import unittest\\n"
+                "from sut import allowed\\n"
+                "class TestAllowed(unittest.TestCase):\\n"
+                "    def test_result_is_boolean(self):\\n"
+                "        self.assertIsInstance(allowed(True, False), bool)\\n",
+                encoding="utf-8",
+            )
+
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = main([
+                    "mutate",
+                    "--root", str(root),
+                    "--src", str(source_file),
+                    "--tests", str(test_file),
+                    "--format", "sarif",
+                ])
+
+            payload = json.loads(buf.getvalue())
+            run = payload["runs"][0]
+            self.assertEqual(rc, 1)
+            result = next(
+                item for item in run["results"]
+                if item["ruleId"] == "MUTATION_SURVIVED"
+            )
+            self.assertEqual(result["level"], "error")
+            self.assertEqual(result["properties"]["mutationKind"], "boolop (and -> or)")
+            self.assertEqual(
+                result["locations"][0]["physicalLocation"]["region"]["startLine"],
+                2,
+            )
+
 if __name__ == "__main__":
     unittest.main()
